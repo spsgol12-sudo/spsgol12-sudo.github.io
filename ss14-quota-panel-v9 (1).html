@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="uk">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SS14 — Облік квот</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui;
+      background: #0e141d;
+      color: #e8edf5
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0
+    }
+
+    header {
+      padding: 18px 22px;
+      background: #151e2b;
+      border-bottom: 1px solid #304056;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      margin: 0
+    }
+
+    main {
+      max-width: 1050px;
+      margin: 22px auto;
+      padding: 0 15px
+    }
+
+    .panel,
+    .player {
+      background: #172231;
+      border: 1px solid #304056;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      margin: 0 0 12px
+    }
+
+    .muted {
+      color: #adbbcd;
+      font-size: .9rem
+    }
+
+    label {
+      display: block;
+      margin: 12px 0 5px;
+      font-size: .9rem
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #40516a;
+      border-radius: 8px;
+      background: #0e1723;
+      color: white;
+      font: inherit
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: end;
+      flex-wrap: wrap
+    }
+
+    .row>div {
+      flex: 1;
+      min-width: 160px
+    }
+
+    button {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      background: #80b7ff;
+      color: #071321;
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    button.secondary {
+      background: #2a3a50;
+      color: #eee
+    }
+
+    button:disabled {
+      opacity: .45
+    }
+
+    #status {
+      display: none;
+      white-space: pre-wrap;
+      padding: 12px;
+      border-radius: 8px;
+      margin: 12px 0;
+      background: #0d1722
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 12px
+    }
+
+    .player {
+      margin: 0;
+      background: #111b28;
+      padding: 0;
+      overflow: hidden
+    }
+
+    .player summary {
+      cursor: pointer;
+      list-style: none;
+      padding: 13px 15px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center
+    }
+
+    .player summary::-webkit-details-marker {
+      display: none
+    }
+
+    .player summary:after {
+      content: '＋';
+      color: #adbbcd
+    }
+
+    .player[open] summary:after {
+      content: '−'
+    }
+
+    .player-body {
+      padding: 0 15px 14px
+    }
+
+    .collapsible {
+      border: 1px solid #304056;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      background: #131e2b
+    }
+
+    .collapsible>summary {
+      cursor: pointer;
+      font-weight: 700
+    }
+
+    .collapsible>summary::marker {
+      color: #80b7ff
+    }
+
+    .stats {
+      font-size: .9rem;
+      color: #bdcadd;
+      margin: 8px 0
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .actions button {
+      font-size: .82rem;
+      padding: 8px
+    }
+
+    .admin-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      padding: 10px 0;
+      border-bottom: 1px solid #304056
+    }
+
+    .admin-row:last-child {
+      border-bottom: 0
+    }
+
+    .admin-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap
+    }
+
+    .admin-actions button {
+      font-size: .8rem;
+      padding: 7px
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem
+    }
+
+    td,
+    th {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid #304056
+    }
+
+    th {
+      color: #adbbcd
+    }
+
+    .password-note {
+      margin: 8px 0 14px;
+      color: #adbbcd;
+      font-size: .9rem
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>SS14 — Облік квот</h1>
+    <div><span id="who" class="muted"></span> <button id="logout" class="secondary hidden">Вийти</button></div>
+  </header>
+  <main>
+    <section id="setup" class="panel">
+      <h2>Підключення</h2>
+      <p class="muted">Встав публічний Publishable key. Не використовуй Secret або service_role.</p><label>Project
+        URL</label><input id="url" value="https://wwflgzokmskdyrfwewcw.supabase.co"><label>Publishable key</label><input
+        id="key" placeholder="sb_publishable_..." autocomplete="off">
+      <p><button id="connect">Підключити</button></p>
+    </section>
+    <section id="login" class="panel hidden">
+      <h2>Вхід адміністратора</h2><label>Email</label><input id="email" type="email"
+        autocomplete="username"><label>Пароль</label><input id="password" type="password"
+        autocomplete="current-password">
+      <p><button id="signin">Увійти</button></p>
+    </section>
+    <section id="passwordSetup" class="panel hidden">
+      <h2>Встановлення пароля</h2>
+      <p class="password-note">Запрошення підтверджено. Створи власний пароль для входу в панель.</p><label>Новий
+        пароль</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8"><label>Повтори
+        пароль</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8">
+      <p><button id="savePassword">Зберегти пароль</button></p>
+    </section>
+    <div id="status"></div>
+    <section id="app" class="hidden">
+      <div class="panel">
+        <div class="top">
+          <div>
+            <h2>Гравці</h2><span class="muted" id="period"></span>
+          </div>
+          <div style="min-width:210px"><label>Пошук за нікнеймом</label><input id="search" placeholder="Нікнейм…"></div>
+          <button id="refresh" class="secondary">Оновити</button>
+        </div>
+      </div>
+      <div id="ownerTools" class="panel hidden">
+        <details class="collapsible">
+          <summary>Керування адміністраторами</summary>
+          <p class="muted">Цей розділ доступний лише Owner. Запрошення надсилається на електронну пошту. Пароль новий
+            адміністратор встановить сам за посиланням із листа.</p>
+          <details class="collapsible">
+            <summary>Додати адміністратора</summary>
+            <div class="row">
+              <div><label>Email нового адміністратора</label><input id="adminEmail" type="email" autocomplete="off">
+              </div>
+              <div><label>Ім'я адміністратора</label><input id="adminName" type="text" maxlength="80" autocomplete="off"
+                  placeholder="Наприклад, AdminName"></div>
+              <div><label>Роль</label><select id="adminRole">
+                  <option value="admin">Admin</option>
+                  <option value="viewer">Viewer</option>
+                </select></div><button id="inviteAdmin">Надіслати запрошення</button>
+            </div>
+          </details>
+          <details class="collapsible">
+            <summary>Список адміністраторів</summary>
+            <div class="top"><span class="muted">Облікові записи та права доступу</span><button id="adminRefresh"
+                class="secondary">Оновити список</button></div>
+            <div id="adminList" class="muted">Завантаження…</div>
+          </details>
+        </details>
+      </div>
+      <details class="collapsible">
+        <summary>Додати гравця</summary>
+        <div class="row">
+          <div><label>Нікнейм</label><input id="nickname" maxlength="80"></div>
+          <div><label>Місячний ліміт</label><input id="limit" type="number" min="0" value="5"></div><button
+            id="add">Додати</button>
+        </div>
+      </details>
+      <div id="players" class="grid"></div>
+      <div class="panel" style="margin-top:14px">
+        <div class="top">
+          <h2>Журнал операцій</h2><button id="toggleHistory" class="secondary">Показати журнал</button>
+        </div>
+        <div id="history" class="muted hidden">Немає даних.</div>
+      </div>
+    </section>
+  </main>
+  <script type="module">
+    import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+    const $ = x => document.getElementById(x); let db = null, profile = null, players = [], balances = {}; const authLinkParams = new URLSearchParams(location.hash.startsWith('#') ? location.hash.slice(1) : location.search); const authLinkType = authLinkParams.get('type'); let passwordSetupPending = ['invite', 'recovery', 'signup'].includes(authLinkType); const today = new Date(), monthStart = new Date(today.getFullYear(), today.getMonth(), 1), month = monthStart.getFullYear() + '-' + String(monthStart.getMonth() + 1).padStart(2, '0') + '-01', monthIso = monthStart.toISOString(); $('period').textContent = 'Період: ' + today.toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' });
+    function msg(s, ok = false) { $('status').style.display = 'block'; $('status').textContent = s; $('status').style.border = '1px solid ' + (ok ? '#36875c' : '#8b6540') } function clear() { $('status').style.display = 'none' }
+    async function start() { const url = $('url').value.trim().replace(/\/+$/, ''), key = $('key').value.trim(); if (!url || !key) return msg('Вкажи Project URL і Publishable key.'); localStorage.setItem('quota_url', url); localStorage.setItem('quota_key', key); db = createClient(url, key); $('setup').classList.add('hidden'); $('login').classList.remove('hidden'); await resumeAuth() }
+    async function resumeAuth() { const { data: { session }, error } = await db.auth.getSession(); if (error) { msg('Не вдалося перевірити запрошення: ' + error.message); return } if (passwordSetupPending && session) { $('login').classList.add('hidden'); $('app').classList.add('hidden'); $('passwordSetup').classList.remove('hidden'); $('logout').classList.add('hidden'); msg('Запрошення підтверджено. Встанови пароль, щоб завершити активацію.', true); return } if (session) await profileLoad() }
+    async function profileLoad() { const { data: { user } } = await db.auth.getUser(); if (!user) return; const { data, error } = await db.from('admin_profiles').select('user_id,display_name,role,is_active').eq('user_id', user.id).maybeSingle(); if (error || !data || !data.is_active) { msg('Немає активного профілю адміністратора. ' + (error?.message || '')); await db.auth.signOut(); return } profile = data; $('login').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden'); $('who').textContent = data.display_name + ' · ' + data.role; if (data.role === 'owner') { $('ownerTools').classList.remove('hidden'); await loadAdmins() } else { $('ownerTools').classList.add('hidden') } await load() }
+    async function load() { clear(); const [{ data: p, error: pe }, { data: t, error: te }] = await Promise.all([db.from('players').select('id,nickname,monthly_limit,is_active').order('nickname'), db.from('quota_transactions').select('id,player_id,player_nickname,month_start,action_type,points_delta,description,actor_name,created_at').eq('month_start', month).order('created_at', { ascending: false })]); if (pe || te) { msg('Помилка завантаження: ' + [pe && ('гравці: ' + pe.message), te && ('квотні операції: ' + te.message)].filter(Boolean).join(' | ')); return false } players = p || []; balances = {}; (t || []).forEach(x => balances[x.player_id] = (balances[x.player_id] || 0) + x.points_delta); drawPlayers(); const historyOk = await refreshHistory(); return historyOk }
+    function drawPlayers() { const q = $('search').value.trim().toLocaleLowerCase('uk'); $('players').replaceChildren(); const list = players.filter(p => p.is_active && p.nickname.toLocaleLowerCase('uk').includes(q)); if (!list.length) { $('players').textContent = 'Активних гравців не знайдено.'; return } for (const p of list) { const used = -(balances[p.id] || 0), left = p.monthly_limit - used, card = document.createElement('details'); card.className = 'player'; const summary = document.createElement('summary'); const name = document.createElement('strong'); name.textContent = p.nickname; const short = document.createElement('span'); short.className = 'muted'; short.textContent = `${left}/${p.monthly_limit} квот`; summary.append(name, short); card.append(summary); const content = document.createElement('div'); content.className = 'player-body'; const st = document.createElement('div'); st.className = 'stats'; st.textContent = `Ліміт: ${p.monthly_limit} · Використано: ${used} · Залишок: ${left}`; content.append(st); const acts = document.createElement('div'); acts.className = 'actions'; for (const [label, type, delta] of [['Велика −3', 'large_role', -3], ['Середня −2', 'medium_role', -2], ['Мала −1', 'small_role', -1], ['Повернути бали', 'adjustment', 1]]) { const b = document.createElement('button'); b.className = 'secondary'; b.textContent = label; b.disabled = profile.role === 'viewer'; b.onclick = () => transaction(p, type, delta, label); acts.append(b) } content.append(acts); if (['owner', 'admin'].includes(profile.role)) { const manage = document.createElement('div'); manage.className = 'actions'; manage.style.marginTop = '9px'; const rename = document.createElement('button'); rename.className = 'secondary'; rename.textContent = 'Змінити нікнейм'; rename.onclick = async () => { const next = prompt('Новий нікнейм:', p.nickname); if (next === null) return; const nickname = next.trim(); if (!nickname) return msg('Нікнейм не може бути порожнім.'); const { error } = await db.from('players').update({ nickname }).eq('id', p.id); if (error) return msg('Не вдалося змінити нікнейм: ' + error.message); p.nickname = nickname; drawPlayers(); await refreshHistory(); msg('Нікнейм змінено.', true) }; const deactivate = document.createElement('button'); deactivate.className = 'secondary'; deactivate.textContent = 'Видалити зі списку'; deactivate.onclick = async () => { if (!confirm(`Прибрати ${p.nickname} з активного списку? Історія квот залишиться.`)) return; const { error } = await db.from('players').update({ is_active: false }).eq('id', p.id); if (error) return msg('Не вдалося прибрати гравця: ' + error.message); p.is_active = false; drawPlayers(); await refreshHistory(); msg('Гравця прибрано з активного списку. Історію збережено.', true) }; manage.append(rename, deactivate); content.append(manage) } card.append(content); $('players').append(card) } }
+    async function refreshHistory() { const [{ data: t, error: te }, { data: e, error: ee }] = await Promise.all([db.from('quota_transactions').select('id,player_id,player_nickname,month_start,action_type,points_delta,description,actor_name,created_at').eq('month_start', month).order('created_at', { ascending: false }).limit(100), db.from('player_events').select('id,player_id,event_type,nickname_before,nickname_after,description,actor_name,created_at').gte('created_at', monthIso).order('created_at', { ascending: false }).limit(100)]); if (te || ee) { msg('Баланс оновлено, але журнал не завантажився: ' + [te && te.message, ee && ee.message].filter(Boolean).join(' | ')); return false } drawHistory([...(t || []).map(x => ({ ...x, kind: 'quota' })), ...(e || []).map(x => ({ ...x, kind: 'player' }))].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 100)); return true }
+    function drawHistory(items) { $('history').replaceChildren(); if (!items.length) { $('history').textContent = 'Цього місяця операцій ще немає.'; return } const table = document.createElement('table'), head = document.createElement('tr'); for (const x of ['Час', 'Гравець', 'Подія / зміна', 'Опис', 'Адміністратор']) { const th = document.createElement('th'); th.textContent = x; head.append(th) } const thead = document.createElement('thead'); thead.append(head); table.append(thead); const body = document.createElement('tbody'); for (const x of items) { const tr = document.createElement('tr'); let vals; if (x.kind === 'quota') { vals = [new Date(x.created_at).toLocaleString('uk-UA'), x.player_nickname || 'Нік не збережено (старий запис)', (x.points_delta > 0 ? '+' : '') + x.points_delta, x.description || x.action_type, x.actor_name || '—'] } else { const who = x.nickname_before || x.nickname_after || '—'; vals = [new Date(x.created_at).toLocaleString('uk-UA'), who, x.event_type === 'nickname_changed' ? 'Зміна нікнейма' : 'Вилучення зі списку', x.description, x.actor_name || '—'] } for (const v of vals) { const td = document.createElement('td'); td.textContent = v; tr.append(td) } body.append(tr) } table.append(body); $('history').append(table) }
+    async function adminCall(payload) {
+      const { data: { session } } = await db.auth.getSession();
+
+      const { data, error } = await db.functions.invoke('manage-admins', {
+        body: payload,
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error) {
+        console.error('manage-admins error:', error);
+        throw error;
+      }
+
+      return data || {};
+    }
+    async function loadAdmins() { if (profile?.role !== 'owner') return; const box = $('adminList'); box.textContent = 'Завантаження…'; try { const { data, error } = await db.from('admin_profiles').select('user_id,display_name,role,is_active').order('display_name'); if (error) throw error; box.replaceChildren(); if (!data?.length) { box.textContent = 'Адміністраторів не знайдено.'; return } for (const a of data) { const row = document.createElement('div'); row.className = 'admin-row'; const info = document.createElement('div'); const name = document.createElement('strong'); name.textContent = a.display_name || a.user_id; const meta = document.createElement('div'); meta.className = 'muted'; meta.textContent = `${a.role} · ${a.is_active ? 'Активний' : 'Відключений'}`; info.append(name, meta); row.append(info); if (a.user_id !== profile.user_id) { const actions = document.createElement('div'); actions.className = 'admin-actions'; const role = document.createElement('select'); role.innerHTML = '<option value="admin">Admin</option><option value="viewer">Viewer</option><option value="owner">Owner</option>'; role.value = a.role; role.onchange = async () => { try { await adminCall({ action: 'set_role', user_id: a.user_id, role: role.value }); msg('Роль змінено.', true); await loadAdmins() } catch (e) { msg('Не вдалося змінити роль: ' + e.message); await loadAdmins() } }; const toggle = document.createElement('button'); toggle.className = 'secondary'; toggle.textContent = a.is_active ? 'Відключити' : 'Увімкнути'; toggle.onclick = async () => { if (!confirm(`${a.is_active ? 'Відключити' : 'Увімкнути'} доступ для ${a.display_name || a.user_id}?`)) return; try { await adminCall({ action: 'set_active', user_id: a.user_id, is_active: !a.is_active }); msg('Статус доступу змінено.', true); await loadAdmins() } catch (e) { msg('Не вдалося змінити доступ: ' + e.message) } }; actions.append(role, toggle); row.append(actions) } else { const self = document.createElement('span'); self.className = 'muted'; self.textContent = 'Поточний Owner'; row.append(self) } box.append(row) } } catch (e) { box.textContent = 'Не вдалося завантажити список: ' + e.message } }
+    async function inviteAdmin() { if (profile?.role !== 'owner') return; const email = $('adminEmail').value.trim(), display_name = $('adminName').value.trim(), role = $('adminRole').value; if (!email) return msg('Вкажи електронну пошту.'); if (!display_name) return msg("Вкажи ім'я адміністратора."); if (display_name.length > 80) return msg("Ім'я адміністратора має містити не більше 80 символів."); try { await adminCall({ action: 'invite', email, display_name, role }); $('adminEmail').value = ''; $('adminName').value = ''; msg('Запрошення надіслано. Новий адміністратор має перейти за посиланням у листі та встановити пароль.', true); await loadAdmins() } catch (e) { msg('Не вдалося надіслати запрошення: ' + e.message) } }
+    async function transaction(p, type, delta, label) { let amount = delta; if (type === 'adjustment') { const raw = prompt(`Скільки балів повернути гравцю ${p.nickname}?`, '1'); if (raw === null) return; amount = Number(raw); if (!Number.isInteger(amount) || amount <= 0) return msg('Вкажи цілу кількість балів, більшу за нуль.'); label = `Повернення ${amount} бал(ів)` } const balance = p.monthly_limit + (balances[p.id] || 0), next = balance + amount; if (next < 0) return msg('Недостатньо балів: квота не може піти в мінус.'); if (next > p.monthly_limit) return msg('Ця операція перевищить місячний ліміт.'); if (!confirm(`${p.nickname}: ${label}?`)) return; const { error } = await db.from('quota_transactions').insert({ player_id: p.id, month_start: month, action_type: type, points_delta: amount, description: label }); if (error) return msg('Не вдалося записати: ' + error.message); balances[p.id] = (balances[p.id] || 0) + amount; drawPlayers(); await refreshHistory(); msg('Операцію успішно записано.', true) }
+    $('savePassword').onclick = async () => { if (!db) return msg('Спочатку підключи Supabase.'); const password = $('newPassword').value, confirmPassword = $('confirmPassword').value; if (password.length < 8) return msg('Пароль має містити щонайменше 8 символів.'); if (password !== confirmPassword) return msg('Паролі не збігаються.'); $('savePassword').disabled = true; try { const { error } = await db.auth.updateUser({ password }); if (error) throw error; $('newPassword').value = ''; $('confirmPassword').value = ''; passwordSetupPending = false; $('passwordSetup').classList.add('hidden'); msg('Пароль успішно встановлено. Завершуємо вхід…', true); await profileLoad() } catch (e) { msg('Не вдалося встановити пароль: ' + e.message) } finally { $('savePassword').disabled = false } };
+    $('adminRefresh').onclick = loadAdmins; $('inviteAdmin').onclick = inviteAdmin; $('toggleHistory').onclick = () => { const h = $('history'), show = h.classList.contains('hidden'); h.classList.toggle('hidden'); $('toggleHistory').textContent = show ? 'Сховати журнал' : 'Показати журнал' }; $('connect').onclick = start; $('signin').onclick = async () => { const { error } = await db.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value }); $('password').value = ''; if (error) return msg('Помилка входу: ' + error.message); await profileLoad() }; $('logout').onclick = async () => { await db.auth.signOut(); location.reload() }; $('refresh').onclick = load; $('search').oninput = drawPlayers;
+    $('add').onclick = async () => { if (!['owner', 'admin'].includes(profile?.role)) return msg('Недостатньо прав.'); const nickname = $('nickname').value.trim(), limit = Number($('limit').value); if (!nickname || !Number.isInteger(limit) || limit < 0) return msg('Перевір нікнейм і ліміт.'); const { data: { user }, error: ue } = await db.auth.getUser(); if (ue || !user) return msg('Не вдалося підтвердити обліковий запис: ' + (ue?.message || 'немає активної сесії')); const { error } = await db.from('players').insert({ nickname, monthly_limit: limit, created_by: user.id }); if (error) return msg('Не вдалося додати гравця: ' + error.message); $('nickname').value = ''; const refreshed = await load(); if (refreshed) msg('Гравця додано.', true); else msg('Гравця додано до бази, але список не оновився. Перевір помилку завантаження вище.') };
+    const u = localStorage.getItem('quota_url'), k = localStorage.getItem('quota_key'); if (u && k) { $('url').value = u; $('key').value = k; db = createClient(u, k); $('setup').classList.add('hidden'); $('login').classList.remove('hidden'); await resumeAuth() }
+  </script>
+</body>
+
+</html>
